@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>图片切割文案生成器</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Poster Slice Generator</p>
+          <h1>图片切割文案生成器</h1>
+          <p class="subtitle">上传图片，输入文案，自动生成图片下方带切割条的海报式排版。</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="sampleBtn" class="secondary-btn">加载示例</button>
+          <button id="loadDraftBtn" class="secondary-btn">恢复草稿</button>
+          <button id="saveDraftBtn" class="secondary-btn">保存草稿</button>
+          <button id="resetBtn" class="ghost-btn">重置</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel controls-panel">
+          <div class="panel-header">
+            <h2>1. 图片与文案</h2>
+            <span id="charCount" class="meta">0 字</span>
+          </div>
+
+          <div class="upload-card">
+            <label for="imageInput" class="upload-dropzone">
+              <input id="imageInput" type="file" accept="image/*" hidden />
+              <span class="upload-title">上传主图</span>
+              <span class="upload-hint">支持 JPG、PNG、WEBP，建议竖版海报图</span>
+            </label>
+            <div class="upload-actions">
+              <button id="removeImageBtn" class="ghost-btn">移除图片</button>
+            </div>
+          </div>
+
+          <label class="input-group">
+            <span>主文案</span>
+            <textarea
+              id="sourceText"
+              rows="8"
+              placeholder="例如：在风雪里，所有沉默都比呐喊更有力量。"
+            ></textarea>
+          </label>
+
+          <div class="primary-actions">
+            <button id="generateBtn" class="primary-btn">生成切割海报</button>
+            <button id="autoSplitBtn" class="secondary-btn">重新切割文案</button>
+          </div>
+
+          <div class="panel-header compact">
+            <h2>2. 排版设置</h2>
+          </div>
+
+          <div class="form-grid">
+            <label class="input-group">
+              <span>画布比例</span>
+              <select id="canvasRatio">
+                <option value="4:5">4:5</option>
+                <option value="1:1">1:1</option>
+                <option value="9:16">9:16</option>
+              </select>
+            </label>
+            <label class="input-group">
+              <span>图片高度占比</span>
+              <input id="imageHeightRatio" type="range" min="40" max="78" value="62" />
+            </label>
+            <label class="input-group">
+              <span>每行最大字数</span>
+              <input id="maxCharsPerLine" type="number" min="2" max="24" value="10" />
+            </label>
+            <label class="input-group">
+              <span>文字对齐</span>
+              <select id="textAlign">
+                <option value="left">居左</option>
+                <option value="center">居中</option>
+                <option value="right">居右</option>
+              </select>
+            </label>
+            <label class="input-group">
+              <span>字号</span>
+              <input id="fontSize" type="number" min="18" max="64" value="30" />
+            </label>
+            <label class="input-group">
+              <span>字重</span>
+              <select id="fontWeight">
+                <option value="500">500</option>
+                <option value="600" selected>600</option>
+                <option value="700">700</option>
+                <option value="800">800</option>
+              </select>
+            </label>
+            <label class="input-group">
+              <span>文案区背景</span>
+              <input id="panelColor" type="color" value="#f7f4ee" />
+            </label>
+            <label class="input-group">
+              <span>文字颜色</span>
+              <input id="textColor" type="color" value="#0f172a" />
+            </label>
+            <label class="input-group">
+              <span>切割条颜色</span>
+              <input id="separatorColor" type="color" value="#d6d3d1" />
+            </label>
+            <label class="input-group">
+              <span>强调色</span>
+              <input id="accentColor" type="color" value="#ef4444" />
+            </label>
+            <label class="input-group">
+              <span>切割条厚度</span>
+              <input id="separatorHeight" type="number" min="4" max="30" value="10" />
+            </label>
+            <label class="input-group">
+              <span>切片错位幅度</span>
+              <input id="offsetStep" type="number" min="0" max="36" value="12" />
+            </label>
+            <label class="input-group">
+              <span>行内边距</span>
+              <input id="linePaddingY" type="number" min="10" max="36" value="18" />
+            </label>
+            <label class="input-group">
+              <span>重点词</span>
+              <input id="highlightWords" type="text" placeholder="如：风雪,力量,沉默" />
+            </label>
+          </div>
+        </section>
+
+        <section class="panel editor-panel">
+          <div class="panel-header">
+            <h2>3. 切割行编辑</h2>
+            <span id="lineCount" class="meta">0 行</span>
+          </div>
+          <p class="hint">系统会先自动分行，你也可以手动增删改、上下移动行顺序。</p>
+          <div id="linesList" class="lines-list"></div>
+          <div class="editor-actions">
+            <button id="addLineBtn" class="secondary-btn">新增一行</button>
+          </div>
+        </section>
+
+        <section class="panel preview-panel">
+          <div class="panel-header">
+            <h2>4. 海报预览</h2>
+            <span id="statusText" class="meta">等待生成</span>
+          </div>
+          <div class="preview-stage-wrap">
+            <div id="posterFrame" class="poster-frame ratio-4-5">
+              <div id="posterImageArea" class="poster-image-area">
+                <img id="posterImage" alt="海报图片" />
+                <div id="imagePlaceholder" class="image-placeholder">
+                  <strong>上传一张图片</strong>
+                  <span>图片会显示在海报上半部分</span>
+                </div>
+              </div>
+              <div id="posterCopyArea" class="poster-copy-area"></div>
+            </div>
+          </div>
+          <div class="export-actions">
+            <button id="exportPngBtn" class="primary-btn">导出 PNG</button>
+            <button id="exportJsonBtn" class="secondary-btn">导出 JSON</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="lineItemTemplate">
+      <article class="line-item">
+        <div class="line-item-top">
+          <span class="line-index"></span>
+          <div class="line-actions">
+            <button data-action="up" class="icon-btn">上移</button>
+            <button data-action="down" class="icon-btn">下移</button>
+            <button data-action="delete" class="icon-btn danger">删除</button>
+          </div>
+        </div>
+        <textarea class="line-text" rows="2"></textarea>
+      </article>
+    </template>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
